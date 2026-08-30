@@ -5,13 +5,15 @@ interface TransactionTableProps {
   isLoading?: boolean;
   onRefresh: () => Promise<void>;
   onClear: () => Promise<void>;
+  selectedTransactionIds?: Set<string>;
 }
 
 export function TransactionTable({ 
   transactions, 
   isLoading = false, 
   onRefresh, 
-  onClear 
+  onClear,
+  selectedTransactionIds = new Set()
 }: TransactionTableProps) {
   if (isLoading) {
     return (
@@ -33,7 +35,6 @@ export function TransactionTable({
     );
   }
 
-  // Calculate summary stats
   const totalCredits = transactions
     .filter(t => t.type === 'credit')
     .reduce((sum, t) => sum + t.amount, 0);
@@ -54,7 +55,6 @@ export function TransactionTable({
 
   return (
     <div className="space-y-6">
-      {/* Summary Stats */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-zinc-50 p-4 rounded-lg border border-zinc-200">
           <p className="text-xs text-zinc-500 uppercase tracking-wider">Total Transactions</p>
@@ -77,7 +77,6 @@ export function TransactionTable({
         </div>
       </div>
       
-      {/* Table Controls */}
       <div className="flex justify-between items-center">
         <div className="flex items-center space-x-3">
           <button onClick={handleRefresh}
@@ -102,7 +101,6 @@ export function TransactionTable({
         </div>
       </div>
       
-      {/* Transaction Table */}
       <div className="overflow-x-auto">
         <table className="min-w-full divide-y divide-zinc-200">
           <thead className="bg-zinc-50">
@@ -116,24 +114,27 @@ export function TransactionTable({
             </tr>
           </thead>
           <tbody className="bg-white divide-y divide-zinc-200">
-            {transactions.map((transaction) => (
-              <tr key={transaction.id}>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-zinc-800">{transaction.id}</td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-zinc-800">
-                  {new Date(transaction.timestamp).toLocaleString()}
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                  {transaction.type === 'credit' ? (
-                    <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 text-xs rounded-full">Credit</span>
-                  ) : (
-                    <span className="px-2 py-0.5 bg-red-100 text-red-800 text-xs rounded-full">Debit</span>
-                  )}
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm font-mono text-zinc-800">{transaction.amount.toFixed(2)}</td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-zinc-800">{transaction.currency}</td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-zinc-800">{transaction.reference}</td>
-              </tr>
-            ))}
+            {transactions.map((transaction, index) => {
+              const isSelected = selectedTransactionIds.has(transaction.id);
+              return (
+                <tr key={`${transaction.id}-${index}`} className={isSelected ? 'bg-amber-50 ring-1 ring-amber-200' : ''}>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-zinc-800">{transaction.id}</td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-zinc-800">
+                    {new Date(transaction.timestamp).toLocaleString()}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                    {transaction.type === 'credit' ? (
+                      <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 text-xs rounded-full">Credit</span>
+                    ) : (
+                      <span className="px-2 py-0.5 bg-red-100 text-red-800 text-xs rounded-full">Debit</span>
+                    )}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm font-mono text-zinc-800">{transaction.amount.toFixed(2)}</td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-zinc-800">{transaction.currency}</td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-zinc-800">{transaction.reference}</td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

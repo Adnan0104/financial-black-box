@@ -1,0 +1,4 @@
+id,timestamp,amount,currency,type,reference
+TXN-101,2026-08-30T09:00:00,1000.00,USD,credit,PAY-3001
+TXN-102,2026-08-30T10:00:00,950.00,USD,credit,PAY-3001
+TXN-103,2026-08-30T11:00:00,1000.00,USD,debit,PAY-3001

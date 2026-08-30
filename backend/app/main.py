@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.routers import transactions
+from app.routers import analysis, transactions
 
 app = FastAPI()
 
@@ -14,6 +14,7 @@ app.add_middleware(
 )
 
 app.include_router(transactions.router, prefix="/api")
+app.include_router(analysis.router, prefix="/api")
 
 @app.get("/api/health")
 def health() -> dict[str, str]:

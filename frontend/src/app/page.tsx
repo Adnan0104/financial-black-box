@@ -2,16 +2,33 @@
 import { useState, useCallback, useEffect } from 'react';
 import { UploadArea } from '@/components/UploadArea';
 import { TransactionTable } from '@/components/TransactionTable';
-import { ApiService, Transaction, UploadResponse } from '@/lib/api';
+import { AnalysisButton } from '@/components/AnalysisButton';
+import { InvestigationSummary } from '@/components/InvestigationSummary';
+import { StatusIndicator, InvestigationStatus } from '@/components/StatusIndicator';
+import { FindingsPanel } from '@/components/FindingsPanel';
+import { InvestigationDetail } from '@/components/InvestigationDetail';
+import { FinancialTimeline } from '@/components/FinancialTimeline';
+import { ApiService, Transaction, UploadResponse, AnalysisResponse } from '@/lib/api';
+
+const EMPTY_SUMMARY = {
+  transactions_analyzed: 0,
+  discrepancies_found: 0,
+  critical: 0,
+  high: 0,
+  medium: 0,
+  low: 0,
+};
 
 export default function Home() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [uploadErrors, setUploadErrors] = useState<string[]>([]);
+  const [analysisResult, setAnalysisResult] = useState<AnalysisResponse | null>(null);
+  const [selectedDiscrepancyId, setSelectedDiscrepancyId] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [apiService] = useState(() => new ApiService());
 
-  // Load transactions on initial mount
   useEffect(() => {
     loadTransactions();
   }, []);
@@ -21,7 +38,7 @@ export default function Home() {
     try {
       const response = await apiService.getTransactions();
       setTransactions(response.transactions);
-      setUploadErrors([]); // Clear errors when refreshing data
+      setUploadErrors([]);
     } catch (error: any) {
       console.error('Failed to load transactions:', error);
       setUploadErrors(prev => [...prev, 'Failed to load transactions. Please try again.']);
@@ -32,10 +49,11 @@ export default function Home() {
 
   const handleUpload = useCallback(async (result: UploadResponse) => {
     setIsUploading(false);
+    setAnalysisResult(null);
+    setSelectedDiscrepancyId(null);
     if (result.errors.length > 0) {
       setUploadErrors(result.errors);
     }
-    // Reload transactions to get updated list
     await loadTransactions();
   }, [loadTransactions]);
 
@@ -56,69 +74,171 @@ export default function Home() {
   const handleClear = useCallback(async () => {
     try {
       await apiService.clearTransactions();
-      await loadTransactions();
+      setTransactions([]);
+      setAnalysisResult(null);
+      setSelectedDiscrepancyId(null);
+      setUploadErrors([]);
     } catch (error: any) {
       console.error('Failed to clear transactions:', error);
       setUploadErrors(prev => [...prev, 'Failed to clear transactions. Please try again.']);
     }
-  }, [apiService, loadTransactions]);
+  }, [apiService]);
+
+  const handleAnalyze = useCallback(async () => {
+    if (transactions.length === 0) {
+      setUploadErrors(['No transactions available for investigation. Upload a CSV first.']);
+      return;
+    }
+
+    setIsAnalyzing(true);
+    setUploadErrors([]);
+    try {
+      const result = await apiService.analyzeTransactions();
+      setAnalysisResult(result);
+      setSelectedDiscrepancyId(result.discrepancies[0]?.id ?? null);
+    } catch (error: any) {
+      console.error('Failed to analyze transactions:', error);
+      setUploadErrors([error.message || 'Analysis failed.']);
+      setAnalysisResult(null);
+    } finally {
+      setIsAnalyzing(false);
+    }
+  }, [apiService, transactions.length]);
+
+  const selectedDiscrepancy = analysisResult?.discrepancies.find((item) => item.id === selectedDiscrepancyId) ?? null;
+  const relatedTransactionIds = new Set(selectedDiscrepancy?.related_transaction_ids ?? []);
+  const summary = analysisResult?.summary ?? {
+    ...EMPTY_SUMMARY,
+    transactions_analyzed: transactions.length,
+  };
+
+  let status: InvestigationStatus = 'READY';
+  if (uploadErrors.length > 0) status = 'ERROR';
+  else if (isAnalyzing) status = 'ANALYZING';
+  else if (transactions.length > 0 && analysisResult) status = analysisResult.summary.discrepancies_found > 0 ? 'INVESTIGATION_COMPLETE' : 'NO_ISSUES_FOUND';
+  else if (transactions.length > 0) status = 'DATA_READY';
 
   return (
-    <main className="min-h-screen bg-zinc-50 dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100">
-      <div className="max-w-7xl mx-auto px-4 py-12">
-        {/* Header */}
-        <div className="mb-12 text-center">
-          <h1 className="text-4xl font-bold tracking-tight mb-4">
-            Financial Black Box
-          </h1>
-          <p className="text-lg text-zinc-600 dark:text-zinc-400 mb-2">
-            AI-powered financial debugger
-          </p>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400">
-            Upload your CSV transaction files to begin investigation
-          </p>
-        </div>
+    <main className="min-h-screen bg-zinc-950 text-zinc-100">
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <header className="mb-8 flex flex-col gap-4 border-b border-zinc-800 pb-6 md:flex-row md:items-center md:justify-between">
+          <div>
+            <p className="text-xs font-medium uppercase tracking-[0.18em] text-zinc-400">Transaction Investigation Engine</p>
+            <h1 className="mt-2 text-3xl font-semibold tracking-tight text-white">Financial Black Box</h1>
+          </div>
 
-        {/* Error Messages */}
+          <div className="flex items-center gap-4">
+            <StatusIndicator status={status} count={transactions.length || undefined} />
+          </div>
+        </header>
+
         {uploadErrors.length > 0 && (
-          <div className="mb-8">
-            <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 px-4 py-3 rounded-md" role="alert">
-              <div className="flex">
-                <div className="flex-shrink-0">
-                  <svg className="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 001.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293 1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
-                  </svg>
-                </div>
-                <div className="ml-3">
-                  <h3 className="text-sm font-medium">Upload Errors</h3>
-                  <div className="mt-2 text-sm space-y-1">
-                    {uploadErrors.map((error, index) => (
-                      <p key={index}>{error}</p>
-                    ))}
-                  </div>
-                </div>
-              </div>
+          <div className="mb-6 rounded-xl border border-red-900/60 bg-red-950/30 p-4 text-red-200">
+            <div className="font-medium">Investigation error</div>
+            <div className="mt-2 space-y-1 text-sm text-red-200/90">
+              {uploadErrors.map((error, index) => (
+                <div key={index}>{error}</div>
+              ))}
             </div>
           </div>
         )}
 
-        {/* Main Content - Either Upload Area or Transaction View */}
         {transactions.length === 0 && !isLoading ? (
-          // Empty state - show upload area
-          <UploadArea
-            onUpload={handleUpload}
-            onError={handleUploadError}
-            onUploadStart={handleUploadStart}
-            isUploading={isUploading}
-          />
+          <section className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-8 shadow-2xl shadow-zinc-950/40">
+            <div className="mx-auto max-w-3xl text-center">
+              <p className="text-sm uppercase tracking-[0.2em] text-zinc-400">Upload data</p>
+              <h2 className="mt-3 text-4xl font-semibold text-white">Trace financial inconsistencies to their source.</h2>
+              <p className="mt-4 text-base text-zinc-300">
+                Upload transaction records to reconstruct financial activity, detect divergence, and investigate inconsistencies.
+              </p>
+              <div className="mt-8">
+                <UploadArea
+                  onUpload={handleUpload}
+                  onError={handleUploadError}
+                  onUploadStart={handleUploadStart}
+                  isUploading={isUploading}
+                />
+              </div>
+              <div className="mt-8 rounded-xl border border-zinc-800 bg-zinc-950/80 p-4 text-left">
+                <p className="text-xs uppercase tracking-[0.16em] text-zinc-500">Expected CSV schema</p>
+                <div className="mt-3 grid gap-1 text-sm text-zinc-300 sm:grid-cols-3">
+                  <span>id</span>
+                  <span>timestamp</span>
+                  <span>amount</span>
+                  <span>currency</span>
+                  <span>type</span>
+                  <span>reference</span>
+                </div>
+              </div>
+            </div>
+          </section>
         ) : (
-          // Data loaded - show transaction table
-          <TransactionTable
-            transactions={transactions}
-            isLoading={isLoading}
-            onRefresh={handleRefresh}
-            onClear={handleClear}
-          />
+          <section className="space-y-8">
+            <div className="rounded-2xl border border-zinc-800 bg-zinc-900 p-5">
+              <div className="mb-5 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                <div>
+                  <p className="text-xs uppercase tracking-[0.16em] text-zinc-500">Investigation Summary</p>
+                  <h2 className="mt-2 text-2xl font-semibold text-white">Financial review</h2>
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <AnalysisButton onClick={handleAnalyze} isLoading={isAnalyzing} disabled={transactions.length === 0} />
+                  <button
+                    type="button"
+                    onClick={handleClear}
+                    className="rounded-lg border border-zinc-700 bg-zinc-950 px-4 py-2 text-sm font-medium text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800"
+                  >
+                    Clear Investigation Data
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+                <InvestigationSummary summary={summary} />
+              </div>
+            </div>
+
+            <div className="grid gap-6 xl:grid-cols-[1.1fr,2fr]">
+              <div className="space-y-6">
+                <div className="rounded-2xl border border-zinc-800 bg-zinc-900 p-5">
+                  <div className="mb-4 flex items-center justify-between">
+                    <h3 className="text-xl font-semibold text-white">Findings</h3>
+                    <span className="text-xs uppercase tracking-[0.12em] text-zinc-500">
+                      {analysisResult?.discrepancies.length ?? 0} found
+                    </span>
+                  </div>
+                  <FindingsPanel
+                    discrepancies={analysisResult?.discrepancies ?? []}
+                    selectedId={selectedDiscrepancyId}
+                    onSelect={setSelectedDiscrepancyId}
+                  />
+                </div>
+
+                <div className="rounded-2xl border border-zinc-800 bg-zinc-900 p-5">
+                  <InvestigationDetail discrepancy={selectedDiscrepancy} />
+                </div>
+              </div>
+
+              <div className="space-y-6">
+                <div className="rounded-2xl border border-zinc-800 bg-zinc-900 p-5">
+                  <FinancialTimeline discrepancy={selectedDiscrepancy} />
+                </div>
+
+                <div className="rounded-2xl border border-zinc-800 bg-zinc-900 p-5">
+                  <div className="mb-4 flex items-center justify-between">
+                    <h3 className="text-xl font-semibold text-white">Transaction evidence</h3>
+                    <span className="text-xs uppercase tracking-[0.12em] text-zinc-500">{transactions.length} entries</span>
+                  </div>
+                  <TransactionTable
+                    transactions={transactions}
+                    isLoading={isLoading}
+                    onRefresh={handleRefresh}
+                    onClear={handleClear}
+                    selectedTransactionIds={relatedTransactionIds}
+                  />
+                </div>
+              </div>
+            </div>
+          </section>
         )}
       </div>
     </main>
