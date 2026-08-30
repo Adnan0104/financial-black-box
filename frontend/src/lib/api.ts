@@ -22,8 +22,8 @@ export interface TransactionList {
 export class ApiService {
   private readonly baseUrl: string;
 
-  constructor(baseUrl: string = '/api') {
-    this.baseUrl = baseUrl;
+  constructor(baseUrl: string = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000/api') {
+    this.baseUrl = baseUrl.replace(/\/$/, '');
   }
 
   async uploadTransactions(formData: FormData): Promise<UploadResponse> {
@@ -33,8 +33,8 @@ export class ApiService {
     });
 
     if (!response.ok) {
-      const errorData = await response.json();
-      throw new Error(errorData.detail || 'Upload failed');
+      const errorData = await response.json().catch(() => null);
+      throw new Error(errorData?.detail || 'Upload failed');
     }
 
     return response.json();

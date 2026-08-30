@@ -1,16 +1,18 @@
-import { useState, Fragment } from 'react';
+import { useRef, useState, Fragment } from 'react';
 import { UploadResponse } from '@/lib/api';
 import { ApiService } from '@/lib/api';
 
 interface UploadAreaProps {
   onUpload: (result: UploadResponse) => void;
   onError: (error: string) => void;
+  onUploadStart: () => void;
   isUploading: boolean;
 }
 
-export function UploadArea({ onUpload, onError, isUploading }: UploadAreaProps) {
+export function UploadArea({ onUpload, onError, onUploadStart, isUploading }: UploadAreaProps) {
   const [dragActive, setDragActive] = useState(false);
   const [file, setFile] = useState<File | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const handleDragEnter = (e: React.DragEvent) => {
     e.preventDefault();
@@ -55,10 +57,11 @@ export function UploadArea({ onUpload, onError, isUploading }: UploadAreaProps) 
     const apiService = new ApiService();
 
     try {
+      onUploadStart();
       const result = await apiService.uploadTransactions(formData);
       onUpload(result);
-    } catch (error: any) {
-      onError(error.message);
+    } catch (error: unknown) {
+      onError(error instanceof Error ? error.message : 'Upload failed');
     } finally {
       setFile(null);
     }
@@ -72,15 +75,18 @@ export function UploadArea({ onUpload, onError, isUploading }: UploadAreaProps) 
         </div>
       )}
       
-      <div onDragEnter={handleDragEnter}
+      <div onClick={() => inputRef.current?.click()}
+    onDragEnter={handleDragEnter}
 onDragLeave={handleDragLeave}
 onDragOver={handleDragOver}
 onDrop={handleDrop}
 className="cursor-pointer">
 
-        <input type="file"
+         <input type="file"
+           ref={inputRef}
                accept=".csv"
                onChange={handleFileChange}
+           onClick={(event) => event.stopPropagation()}
                className="hidden"
                disabled={isUploading} />
 
@@ -94,9 +100,10 @@ className="cursor-pointer">
             or click to browse for a CSV file containing your financial transactions
           </p>
 
-          <button onClick={handleSubmit}
+          <button onClick={(event) => { event.stopPropagation(); void handleSubmit(event); }}
                   type="button"
-                    ">
+                  className="mt-4 flex items-center justify-center px-6 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm"
+          >
             {isUploading ? (
               <Fragment>
                 <svg className="animate-spin -ml-1 mr-3 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
@@ -104,7 +111,8 @@ className="cursor-pointer">
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path>
                 </svg>
                 Uploading...
-              </Fragment> : 'Upload CSV'})
+              </Fragment>
+            ) : 'Upload CSV'}
           </button>
 
           {file && !isUploading && (

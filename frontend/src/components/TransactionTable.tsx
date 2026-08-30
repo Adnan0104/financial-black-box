@@ -115,7 +115,10 @@ export function TransactionTable({
               <th className="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">Reference</th>
             </tr>
           </thead>
-              <tr key={transaction.id + "-"}>
+          <tbody className="bg-white divide-y divide-zinc-200">
+            {transactions.map((transaction) => (
+              <tr key={transaction.id}>
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-zinc-800">{transaction.id}</td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-zinc-800">
                   {new Date(transaction.timestamp).toLocaleString()}
                 </td>

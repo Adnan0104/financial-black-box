@@ -44,6 +44,11 @@ export default function Home() {
     setUploadErrors(prev => [...prev, error]);
   }, []);
 
+  const handleUploadStart = useCallback(() => {
+    setIsUploading(true);
+    setUploadErrors([]);
+  }, []);
+
   const handleRefresh = useCallback(async () => {
     await loadTransactions();
   }, [loadTransactions]);
@@ -103,6 +108,7 @@ export default function Home() {
           <UploadArea
             onUpload={handleUpload}
             onError={handleUploadError}
+            onUploadStart={handleUploadStart}
             isUploading={isUploading}
           />
         ) : (

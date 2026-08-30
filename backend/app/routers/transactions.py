@@ -12,12 +12,26 @@ transactions_store: list[Transaction] = []
 
 @router.post("/transactions", response_model=UploadResponse)
 async def upload_transactions(file: UploadFile = File(...)):
-    if not file.filename.endswith('.csv'):
+    if not file.filename or not file.filename.lower().endswith('.csv'):
         raise HTTPException(status_code=400, detail="File must be a CSV")
     
     contents = await file.read()
-    buffer = io.StringIO(contents.decode('utf-8'))
+    try:
+        text = contents.decode('utf-8-sig')
+    except UnicodeDecodeError:
+        try:
+            text = contents.decode('utf-16')
+        except UnicodeDecodeError:
+            raise HTTPException(status_code=400, detail="CSV must be UTF-8 or UTF-16 encoded")
+
+    buffer = io.StringIO(text)
     reader = csv.DictReader(buffer)
+    required_fields = ['id', 'timestamp', 'amount', 'currency', 'type', 'reference']
+    if not reader.fieldnames:
+        raise HTTPException(status_code=400, detail="CSV must include a header row")
+    missing_headers = [field for field in required_fields if field not in reader.fieldnames]
+    if missing_headers:
+        raise HTTPException(status_code=400, detail=f"CSV is missing required columns: {', '.join(missing_headers)}")
     
     parsed_transactions = []
     errors = []
@@ -25,7 +39,6 @@ async def upload_transactions(file: UploadFile = File(...)):
     for i, row in enumerate(reader, start=2):  # start at line 2 (1-indexed, header line 1)
         try:
             # Validate required fields
-            required_fields = ['id', 'timestamp', 'amount', 'currency', 'type', 'reference']
             missing = [field for field in required_fields if not row.get(field)]
             if missing:
                 errors.append(f"Line {i}: Missing fields: {', '.join(missing)}")
