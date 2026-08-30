@@ -8,6 +8,7 @@ import { StatusIndicator, InvestigationStatus } from '@/components/StatusIndicat
 import { FindingsPanel } from '@/components/FindingsPanel';
 import { InvestigationDetail } from '@/components/InvestigationDetail';
 import { FinancialTimeline } from '@/components/FinancialTimeline';
+import { FinancialFlowGraph } from '@/components/visualization/FinancialFlowGraph';
 import { ApiService, Transaction, UploadResponse, AnalysisResponse } from '@/lib/api';
 
 const EMPTY_SUMMARY = {
@@ -219,6 +220,11 @@ export default function Home() {
               </div>
 
               <div className="space-y-6">
+                <FinancialFlowGraph
+                  discrepancy={selectedDiscrepancy}
+                  transactions={transactions}
+                />
+
                 <div className="rounded-2xl border border-zinc-800 bg-zinc-900 p-5">
                   <FinancialTimeline discrepancy={selectedDiscrepancy} />
                 </div>
