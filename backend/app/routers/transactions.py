@@ -1,5 +1,4 @@
 from fastapi import APIRouter, File, UploadFile, HTTPException
-from fastapi.responses import JSONResponse
 import csv
 import io
 from app.models import Transaction, TransactionList, UploadResponse
@@ -7,7 +6,10 @@ from datetime import datetime
 
 router = APIRouter()
 
-# In-memory storage for transactions
+MAX_UPLOAD_BYTES = 5 * 1024 * 1024  # 5 MB
+MAX_CSV_ROWS = 10_000
+
+# In-memory storage for the current investigation workspace
 transactions_store: list[Transaction] = []
 
 @router.post("/transactions", response_model=UploadResponse)
@@ -16,6 +18,10 @@ async def upload_transactions(file: UploadFile = File(...)):
         raise HTTPException(status_code=400, detail="File must be a CSV")
     
     contents = await file.read()
+    if len(contents) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=400, detail="CSV exceeds the 5 MB upload limit")
+    if not contents.strip():
+        raise HTTPException(status_code=400, detail="CSV file is empty")
     try:
         text = contents.decode('utf-8-sig')
     except UnicodeDecodeError:
@@ -37,6 +43,9 @@ async def upload_transactions(file: UploadFile = File(...)):
     errors = []
     
     for i, row in enumerate(reader, start=2):  # start at line 2 (1-indexed, header line 1)
+        if i - 1 > MAX_CSV_ROWS:
+            errors.append(f"CSV exceeds the {MAX_CSV_ROWS} row limit; remaining rows were skipped")
+            break
         try:
             # Validate required fields
             missing = [field for field in required_fields if not row.get(field)]
@@ -78,17 +87,17 @@ async def upload_transactions(file: UploadFile = File(...)):
         except Exception as e:
             errors.append(f"Line {i}: Unexpected error: {str(e)}")
     
-    # Store valid transactions
-    transactions_store.extend(parsed_transactions)
-    
-    # Prepare response
-    response = UploadResponse(
-        transactions=parsed_transactions,
-        count=len(parsed_transactions),
-        errors=errors
+    # A successful parse replaces the workspace so investigation always
+    # reflects the uploaded file rather than silently appending duplicates.
+    if parsed_transactions:
+        transactions_store.clear()
+        transactions_store.extend(parsed_transactions)
+
+    return UploadResponse(
+        transactions=list(transactions_store) if parsed_transactions else [],
+        count=len(transactions_store) if parsed_transactions else 0,
+        errors=errors,
     )
-    
-    return response
 
 @router.get("/transactions", response_model=TransactionList)
 def get_transactions():

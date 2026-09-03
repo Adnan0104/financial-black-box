@@ -1,3 +1,6 @@
+"use client";
+
+import React from 'react';
 import { Discrepancy } from '@/lib/api';
 
 interface FinancialTimelineProps {
@@ -5,53 +8,81 @@ interface FinancialTimelineProps {
 }
 
 export function FinancialTimeline({ discrepancy }: FinancialTimelineProps) {
-  const events = discrepancy?.timeline && discrepancy.timeline.length > 0
-    ? discrepancy.timeline
-    : discrepancy?.related_transaction_ids?.map((id) => ({
-        id,
-        timestamp: '',
-        amount: 0,
-        currency: '',
-        type: 'debit' as const,
-        reference: discrepancy.reference ?? '',
-        is_divergence_point: false,
-      })) ?? [];
+  const events = discrepancy?.timeline ?? [];
 
   if (!discrepancy || events.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed border-zinc-200 bg-zinc-50 p-6 text-sm text-zinc-600">
-        No timeline available for the selected finding.
+      <div className="rounded-2xl border border-dashed border-zinc-800 bg-zinc-950/80 p-6 text-xs text-zinc-500 text-center">
+        {discrepancy
+          ? 'No verified timeline events exist for this finding.'
+          : 'Select a finding to inspect its chronological transaction sequence.'}
       </div>
     );
   }
 
   return (
-    <div className="rounded-xl border border-zinc-200 bg-white p-5">
-      <div className="mb-4">
-        <p className="text-[10px] uppercase tracking-[0.12em] text-zinc-500">Financial timeline</p>
-        <h3 className="mt-2 text-xl font-semibold text-zinc-900">Related transaction flow</h3>
+    <div className="rounded-2xl border border-zinc-800 bg-zinc-900/90 p-5 shadow-xl backdrop-blur">
+      <div className="mb-4 flex items-center justify-between">
+        <div>
+          <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+            Financial Timeline
+          </p>
+          <h3 className="mt-1 text-base font-semibold text-white">
+            Related Transaction Sequence ({events.length} events)
+          </h3>
+        </div>
+        <span className="font-mono text-xs text-zinc-400">
+          Ref: {discrepancy.reference || 'N/A'}
+        </span>
       </div>
 
       <div className="relative pl-6">
-        <div className="absolute left-2 top-0 h-full w-px bg-zinc-200" />
-        {events.map((event) => (
-          <div key={`${event.id}-${event.timestamp}`} className="relative mb-5 last:mb-0">
-            <div className={`absolute -left-[20px] top-1 h-3.5 w-3.5 rounded-full border-2 ${event.is_divergence_point ? 'border-red-500 bg-red-500' : 'border-zinc-300 bg-white'}`} />
-            <div className={`rounded-lg border p-3 ${event.is_divergence_point ? 'border-red-200 bg-red-50' : 'border-zinc-200 bg-zinc-50'}`}>
+        <div className="absolute left-2.5 top-0 h-full w-px bg-zinc-800" />
+        {events.map((event, index) => (
+          <div key={`${event.id}-${event.timestamp}-${index}`} className="relative mb-3.5 last:mb-0">
+            <div
+              className={`absolute -left-[18px] top-2 h-3.5 w-3.5 rounded-full border-2 ${
+                event.is_divergence_point
+                  ? 'border-red-500 bg-red-500 ring-4 ring-red-950'
+                  : 'border-zinc-700 bg-zinc-900'
+              }`}
+            />
+            <div
+              className={`rounded-xl border p-3 text-xs transition-all ${
+                event.is_divergence_point
+                  ? 'border-red-800/80 bg-red-950/30'
+                  : 'border-zinc-800 bg-zinc-950/80'
+              }`}
+            >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="text-sm font-medium text-zinc-900">{event.id}</div>
-                <div className="text-[10px] uppercase tracking-[0.12em] text-zinc-500">
-                  {event.is_divergence_point ? 'Divergence detected' : event.type}
+                <div className="font-mono font-bold text-zinc-100">{event.id}</div>
+                <div className="flex items-center gap-1.5">
+                  <span
+                    className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ${
+                      event.type.toLowerCase() === 'credit'
+                        ? 'bg-emerald-950 text-emerald-400 border border-emerald-800'
+                        : 'bg-rose-950 text-rose-400 border border-rose-800'
+                    }`}
+                  >
+                    {event.type}
+                  </span>
+                  {event.is_divergence_point && (
+                    <span className="rounded bg-red-950 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-red-300 border border-red-800">
+                      Divergence
+                    </span>
+                  )}
                 </div>
               </div>
-              <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-zinc-600">
-                <span>{event.timestamp ? new Date(event.timestamp).toLocaleString() : 'Timeline event'}</span>
+              <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px] text-zinc-400">
+                <span className="font-mono">
+                  {new Date(event.timestamp).toLocaleString()}
+                </span>
                 <span>•</span>
-                <span>{event.amount.toFixed(2)}</span>
+                <span className="font-mono font-bold text-zinc-200">
+                  ${event.amount.toFixed(2)} {event.currency || ''}
+                </span>
                 <span>•</span>
-                <span>{event.currency || 'N/A'}</span>
-                <span>•</span>
-                <span>{event.reference}</span>
+                <span className="font-mono text-zinc-500">{event.reference}</span>
               </div>
             </div>
           </div>

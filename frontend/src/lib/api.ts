@@ -101,6 +101,25 @@ export interface AnalysisResponse {
   discrepancies: Discrepancy[];
 }
 
+export interface AICopilotRequest {
+  finding_id: string;
+  query: string;
+  quick_prompt?: string;
+  chat_history?: { role: string; content: string }[];
+}
+
+export interface AICopilotResponse {
+  finding_id: string;
+  status: 'ok' | 'unconfigured' | 'error';
+  answer: string;
+  confirmed_facts: string[];
+  likely_hypotheses: string[];
+  recommended_checks: string[];
+  divergence_summary?: string | null;
+  provider: string;
+  model: string;
+}
+
 export class ApiService {
   private readonly baseUrl: string;
 
@@ -154,4 +173,22 @@ export class ApiService {
 
     return response.json();
   }
+
+  async investigateWithAI(request: AICopilotRequest): Promise<AICopilotResponse> {
+    const response = await fetch(`${this.baseUrl}/investigate/ai`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(request),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => null);
+      throw new Error(errorData?.detail || 'AI investigation failed');
+    }
+
+    return response.json();
+  }
 }
+

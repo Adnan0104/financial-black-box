@@ -1,3 +1,6 @@
+"use client";
+
+import React from 'react';
 import { DivergenceInfo } from '@/lib/api';
 
 interface DivergencePointCardProps {
@@ -7,34 +10,46 @@ interface DivergencePointCardProps {
 export function DivergencePointCard({ divergence }: DivergencePointCardProps) {
   if (!divergence) return null;
 
-  const timestamp = divergence.timestamp ? new Date(divergence.timestamp).toLocaleString() : 'Unknown time';
+  const timestamp = divergence.timestamp
+    ? new Date(divergence.timestamp).toLocaleString()
+    : 'Unknown timestamp';
 
   return (
-    <section className="space-y-3">
-      <h4 className="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-500">
+    <section className="space-y-2.5">
+      <h4 className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">
         First Divergence Point
       </h4>
 
-      <div className="rounded-lg border border-red-200 bg-red-50 p-4">
-        <div className="space-y-3">
-          {divergence.transaction_id && (
-            <div>
-              <p className="text-[10px] uppercase tracking-[0.12em] text-red-700 mb-1">Transaction</p>
-              <p className="text-sm font-mono font-semibold text-red-900">{divergence.transaction_id}</p>
-            </div>
-          )}
-
-          {divergence.timestamp && (
-            <div>
-              <p className="text-[10px] uppercase tracking-[0.12em] text-red-700 mb-1">When</p>
-              <p className="text-sm text-red-900">{timestamp}</p>
-            </div>
-          )}
-
-          <div>
-            <p className="text-[10px] uppercase tracking-[0.12em] text-red-700 mb-1">What Changed</p>
-            <p className="text-sm text-red-900">{divergence.description}</p>
+      <div className="rounded-xl border border-red-900/80 bg-red-950/30 p-3.5 space-y-2 text-xs">
+        {divergence.transaction_id && (
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="text-[10px] uppercase tracking-wider text-red-400 font-semibold">
+              Trigger Transaction
+            </span>
+            <span className="font-mono font-bold text-red-200">
+              {divergence.transaction_id}
+            </span>
           </div>
+        )}
+
+        {divergence.timestamp && (
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="text-[10px] uppercase tracking-wider text-red-400 font-semibold">
+              Observed Time
+            </span>
+            <span className="font-mono text-[11px] text-red-300/90">
+              {timestamp}
+            </span>
+          </div>
+        )}
+
+        <div className="pt-1.5 border-t border-red-900/60">
+          <span className="text-[10px] uppercase tracking-wider text-red-400 font-semibold block mb-0.5">
+            Divergence Description
+          </span>
+          <p className="text-red-200/90 leading-relaxed text-[11px] font-medium">
+            {divergence.description}
+          </p>
         </div>
       </div>
     </section>

@@ -104,3 +104,23 @@ class AnalysisSummary(BaseModel):
 class AnalysisResponse(BaseModel):
     summary: AnalysisSummary
     discrepancies: List[Discrepancy]
+
+
+class AICopilotRequest(BaseModel):
+    finding_id: str
+    query: str
+    quick_prompt: Optional[str] = None
+    chat_history: Optional[List[Dict[str, str]]] = []
+
+
+class AICopilotResponse(BaseModel):
+    finding_id: str
+    status: str  # "ok", "unconfigured", "error"
+    answer: str
+    confirmed_facts: List[str] = []
+    likely_hypotheses: List[str] = []
+    recommended_checks: List[str] = []
+    divergence_summary: Optional[str] = None
+    provider: str = "offline"
+    model: str = "none"
+

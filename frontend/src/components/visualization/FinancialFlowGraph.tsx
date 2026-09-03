@@ -119,7 +119,7 @@ export function FinancialFlowGraph({ discrepancy, transactions }: FinancialFlowG
               <h3 className="text-sm font-semibold text-white">Visual Financial Debugger</h3>
               {discrepancy && (
                 <span className="rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-zinc-300">
-                  {discrepancy.type.replace('_', ' ')}
+                  {discrepancy.type.replaceAll('_', ' ')}
                 </span>
               )}
             </div>

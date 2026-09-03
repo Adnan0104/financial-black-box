@@ -1,3 +1,7 @@
+"use client";
+
+import React from 'react';
+
 export type InvestigationStatus =
   | 'DATA_READY'
   | 'ANALYZING'
@@ -11,25 +15,54 @@ interface StatusIndicatorProps {
   count?: number;
 }
 
-const statusConfig: Record<InvestigationStatus, { label: string; className: string }> = {
-  READY: { label: 'Awaiting data', className: 'bg-zinc-100 text-zinc-700 border-zinc-200' },
-  DATA_READY: { label: 'Data ready', className: 'bg-sky-100 text-sky-800 border-sky-200' },
-  ANALYZING: { label: 'Analyzing', className: 'bg-amber-100 text-amber-800 border-amber-200' },
-  INVESTIGATION_COMPLETE: { label: 'Investigation complete', className: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
-  NO_ISSUES_FOUND: { label: 'No issues found', className: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
-  ERROR: { label: 'Error', className: 'bg-red-100 text-red-800 border-red-200' },
+const statusConfig: Record<InvestigationStatus, { label: string; className: string; dot: string }> = {
+  READY: {
+    label: 'Awaiting data',
+    className: 'bg-zinc-900 text-zinc-400 border-zinc-800',
+    dot: 'bg-zinc-500',
+  },
+  DATA_READY: {
+    label: 'Data ready for analysis',
+    className: 'bg-sky-950/80 text-sky-300 border-sky-800',
+    dot: 'bg-sky-400 animate-pulse',
+  },
+  ANALYZING: {
+    label: 'Investigation in progress',
+    className: 'bg-amber-950/80 text-amber-300 border-amber-800',
+    dot: 'bg-amber-400 animate-ping',
+  },
+  INVESTIGATION_COMPLETE: {
+    label: 'Investigation Complete',
+    className: 'bg-emerald-950/80 text-emerald-300 border-emerald-800',
+    dot: 'bg-emerald-400',
+  },
+  NO_ISSUES_FOUND: {
+    label: 'Reconciled (No Issues)',
+    className: 'bg-emerald-950/80 text-emerald-300 border-emerald-800',
+    dot: 'bg-emerald-400',
+  },
+  ERROR: {
+    label: 'Investigation Error',
+    className: 'bg-rose-950/80 text-rose-300 border-rose-800',
+    dot: 'bg-rose-400 animate-pulse',
+  },
 };
 
 export function StatusIndicator({ status, count }: StatusIndicatorProps) {
-  const config = statusConfig[status];
+  const config = statusConfig[status] || statusConfig.READY;
 
   return (
-    <div className="flex items-center gap-3">
-      <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium uppercase tracking-[0.12em] ${config.className}`}>
+    <div className="flex items-center gap-2.5">
+      <span
+        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold uppercase tracking-wider ${config.className}`}
+      >
+        <span className={`h-1.5 w-1.5 rounded-full ${config.dot}`} />
         {config.label}
       </span>
-      {typeof count === 'number' && (
-        <span className="text-sm text-zinc-500">{count} loaded</span>
+      {typeof count === 'number' && count > 0 && (
+        <span className="text-xs font-mono text-zinc-400">
+          {count} transactions
+        </span>
       )}
     </div>
   );

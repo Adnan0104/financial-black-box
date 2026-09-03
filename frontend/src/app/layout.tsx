@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Financial Black Box",
-  description: "AI-powered financial debugger",
+  description: "Debug money like you debug code — deterministic financial investigation with a grounded AI copilot.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

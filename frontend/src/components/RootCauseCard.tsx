@@ -1,3 +1,6 @@
+"use client";
+
+import React from 'react';
 import { RootCauseAnalysis } from '@/lib/api';
 
 interface RootCauseCardProps {
@@ -9,39 +12,43 @@ export function RootCauseCard({ rootCause }: RootCauseCardProps) {
 
   const confidencePercent = Math.round(rootCause.confidence * 100);
   const confidenceColor =
-    rootCause.confidence >= 0.85 ? 'text-emerald-600' :
-    rootCause.confidence >= 0.70 ? 'text-amber-600' :
-    'text-orange-600';
+    rootCause.confidence >= 0.85
+      ? 'text-emerald-400'
+      : rootCause.confidence >= 0.70
+      ? 'text-amber-400'
+      : 'text-orange-400';
 
   return (
-    <section className="space-y-3">
+    <section className="space-y-2.5">
       <div className="flex items-center justify-between gap-3">
-        <h4 className="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-500">
+        <h4 className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">
           Root Cause Hypothesis
         </h4>
-        <span className={`text-sm font-semibold ${confidenceColor}`}>
+        <span className={`font-mono text-xs font-bold ${confidenceColor}`}>
           {confidencePercent}% confidence
         </span>
       </div>
 
-      <div className="rounded-lg border border-zinc-200 bg-white p-4 space-y-3">
+      <div className="rounded-xl border border-zinc-800 bg-zinc-950/80 p-3.5 space-y-2.5">
         <div>
-          <p className="text-[10px] uppercase tracking-[0.12em] text-zinc-500 mb-2">Hypothesis</p>
-          <p className="text-sm font-medium text-zinc-900">{rootCause.hypothesis}</p>
+          <p className="text-[9px] uppercase tracking-wider text-zinc-500 mb-1">Hypothesis</p>
+          <p className="text-xs font-semibold text-zinc-100 leading-snug">{rootCause.hypothesis}</p>
         </div>
 
         <div>
-          <p className="text-[10px] uppercase tracking-[0.12em] text-zinc-500 mb-2">Reasoning</p>
-          <p className="text-sm text-zinc-700 leading-relaxed">{rootCause.reasoning}</p>
+          <p className="text-[9px] uppercase tracking-wider text-zinc-500 mb-1">Deduction Reasoning</p>
+          <p className="text-xs text-zinc-400 leading-relaxed">{rootCause.reasoning}</p>
         </div>
 
-        <div className="pt-2">
-          <div className="w-full bg-zinc-200 rounded-full h-2">
+        <div className="pt-1">
+          <div className="w-full bg-zinc-800 rounded-full h-1.5 overflow-hidden">
             <div
-              className={`h-2 rounded-full transition-all ${
-                rootCause.confidence >= 0.85 ? 'bg-emerald-600' :
-                rootCause.confidence >= 0.70 ? 'bg-amber-600' :
-                'bg-orange-600'
+              className={`h-1.5 rounded-full transition-all ${
+                rootCause.confidence >= 0.85
+                  ? 'bg-emerald-500'
+                  : rootCause.confidence >= 0.70
+                  ? 'bg-amber-500'
+                  : 'bg-orange-500'
               }`}
               style={{ width: `${confidencePercent}%` }}
             />

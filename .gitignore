@@ -4,6 +4,32 @@ node_modules
 __pycache__
 *.log
 .env
+.env.local
+.vercel
+*.pyc
+.DS_Store
 
-*.txt
-test.csv
+# IDE
+.idea/
+
+# Diagnostic dump files left by agent sessions
+backend_error.txt
+backend_output.txt
+build_err.txt
+build_error.txt
+build_out.txt
+build_output.txt
+err.txt
+frontend_err.txt
+frontend_error.txt
+frontend_out.txt
+frontend_output.txt
+next_build_err.txt
+next_build_out.txt
+out.txt
+server_err.txt
+server_out.txt
+
+# Scratch / ad-hoc test scripts (not part of the test suite)
+test_ai_provider.py
+test_final_product_e2e.py

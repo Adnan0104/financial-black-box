@@ -1,3 +1,6 @@
+"use client";
+
+import React from 'react';
 import { AnalysisSummary } from '@/lib/api';
 
 interface InvestigationSummaryProps {
@@ -6,30 +9,23 @@ interface InvestigationSummaryProps {
 
 export function InvestigationSummary({ summary }: InvestigationSummaryProps) {
   return (
-    <div className="space-y-4 rounded-lg border border-zinc-200 bg-zinc-50 p-4">
-      <h3 className="text-lg font-semibold text-zinc-800">Investigation Summary</h3>
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-5">
-        <div>
-          <p className="text-xs uppercase tracking-wider text-zinc-500">Transactions</p>
-          <p className="mt-1 text-2xl font-semibold text-zinc-900">{summary.transactions_analyzed}</p>
-        </div>
-        <div>
-          <p className="text-xs uppercase tracking-wider text-zinc-500">Discrepancies</p>
-          <p className="mt-1 text-2xl font-semibold text-zinc-900">{summary.discrepancies_found}</p>
-        </div>
-        <div>
-          <p className="text-xs uppercase tracking-wider text-zinc-500">Critical</p>
-          <p className="mt-1 text-2xl font-semibold text-red-600">{summary.critical}</p>
-        </div>
-        <div>
-          <p className="text-xs uppercase tracking-wider text-zinc-500">High</p>
-          <p className="mt-1 text-2xl font-semibold text-orange-600">{summary.high}</p>
-        </div>
-        <div>
-          <p className="text-xs uppercase tracking-wider text-zinc-500">Medium</p>
-          <p className="mt-1 text-2xl font-semibold text-amber-600">{summary.medium}</p>
-        </div>
+    <>
+      <div className="rounded-xl border border-zinc-800 bg-zinc-950/80 p-3.5">
+        <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">Transactions Analyzed</p>
+        <p className="mt-1 text-2xl font-bold font-mono text-white">{summary.transactions_analyzed}</p>
       </div>
-    </div>
+      <div className="rounded-xl border border-zinc-800 bg-zinc-950/80 p-3.5">
+        <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">Discrepancies Found</p>
+        <p className="mt-1 text-2xl font-bold font-mono text-rose-400">{summary.discrepancies_found}</p>
+      </div>
+      <div className="rounded-xl border border-zinc-800 bg-zinc-950/80 p-3.5">
+        <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">High / Critical</p>
+        <p className="mt-1 text-2xl font-bold font-mono text-orange-400">{summary.critical + summary.high}</p>
+      </div>
+      <div className="rounded-xl border border-zinc-800 bg-zinc-950/80 p-3.5">
+        <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">Medium / Low</p>
+        <p className="mt-1 text-2xl font-bold font-mono text-amber-400">{summary.medium + summary.low}</p>
+      </div>
+    </>
   );
 }

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
 from app.models import Discrepancy, DiscrepancyInvestigation, TimelineEvent, Transaction
@@ -109,7 +109,7 @@ def _find_duplicates(transactions: List[Transaction]) -> List[Discrepancy]:
                     "timestamps": [txn.timestamp.isoformat() for txn in ordered],
                 },
                 first_divergence=True,
-                detected_at=datetime.utcnow(),
+                detected_at=datetime.now(timezone.utc),
                 probable_cause=_probable_cause_for("duplicate_transaction"),
                 investigation_explanation=_investigation_explanation_for("duplicate_transaction", reference, None),
             )
@@ -167,7 +167,7 @@ def _find_amount_mismatches(transactions: List[Transaction]) -> List[Discrepancy
                         "timestamps": [txn.timestamp.isoformat() for txn in ordered],
                     },
                     first_divergence=True,
-                    detected_at=datetime.utcnow(),
+                    detected_at=datetime.now(timezone.utc),
                     probable_cause=_probable_cause_for("amount_mismatch"),
                     investigation_explanation=_investigation_explanation_for("amount_mismatch", ref, difference),
                 )
@@ -205,7 +205,7 @@ def _find_missing_counterparts(transactions: List[Transaction]) -> List[Discrepa
                 "timestamps": [txn.timestamp.isoformat() for txn in ordered],
             },
             first_divergence=True,
-            detected_at=datetime.utcnow(),
+            detected_at=datetime.now(timezone.utc),
             probable_cause=_probable_cause_for("missing_counterpart"),
             investigation_explanation=_investigation_explanation_for("missing_counterpart", ref, None),
         )
@@ -260,7 +260,7 @@ def _find_balance_drift(transactions: List[Transaction]) -> List[Discrepancy]:
                 "debit_total": round(totals.get("debit", 0.0), 2),
             },
             first_divergence=True,
-            detected_at=datetime.utcnow(),
+            detected_at=datetime.now(timezone.utc),
             probable_cause=_probable_cause_for("balance_drift"),
             investigation_explanation=_investigation_explanation_for("balance_drift", ref, difference),
         )

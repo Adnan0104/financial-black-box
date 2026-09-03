@@ -1,3 +1,6 @@
+"use client";
+
+import React from 'react';
 import { Discrepancy } from '@/lib/api';
 import { RootCauseCard } from '@/components/RootCauseCard';
 import { DivergencePointCard } from '@/components/DivergencePointCard';
@@ -8,77 +11,94 @@ interface InvestigationDetailProps {
   discrepancy: Discrepancy | null;
 }
 
+const severityStyles: Record<string, string> = {
+  critical: 'border-rose-800/80 bg-rose-950/80 text-rose-300',
+  high: 'border-orange-800/80 bg-orange-950/80 text-orange-300',
+  medium: 'border-amber-800/80 bg-amber-950/80 text-amber-300',
+  low: 'border-zinc-700 bg-zinc-800 text-zinc-300',
+};
+
 export function InvestigationDetail({ discrepancy }: InvestigationDetailProps) {
   if (!discrepancy) {
     return (
-      <div className="rounded-xl border border-dashed border-zinc-200 bg-zinc-50 p-6 text-sm text-zinc-600">
-        Select a finding to inspect the financial divergence, expected vs actual values, and the evidence trail.
+      <div className="rounded-2xl border border-dashed border-zinc-800 bg-zinc-950/80 p-6 text-xs text-zinc-500 text-center">
+        Select a finding on the left to inspect the financial divergence, expected vs actual values, and verified evidence trail.
       </div>
     );
   }
 
-  const severityStyles: Record<string, string> = {
-    critical: 'bg-red-100 text-red-800 border-red-200',
-    high: 'bg-orange-100 text-orange-800 border-orange-200',
-    medium: 'bg-amber-100 text-amber-800 border-amber-200',
-    low: 'bg-zinc-100 text-zinc-700 border-zinc-200',
-  };
-
   return (
-    <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
-      <div className="mb-4 flex items-center justify-between gap-3">
+    <div className="rounded-2xl border border-zinc-800 bg-zinc-900/90 p-5 shadow-xl space-y-5 backdrop-blur">
+      <div className="flex items-start justify-between gap-3 border-b border-zinc-800 pb-3.5">
         <div>
-          <p className="text-[10px] uppercase tracking-[0.12em] text-zinc-500">Finding</p>
-          <h3 className="mt-2 text-xl font-semibold text-zinc-900">{discrepancy.title}</h3>
+          <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+            Selected Finding Details
+          </p>
+          <h3 className="mt-1 text-lg font-semibold text-white">{discrepancy.title}</h3>
+          <p className="mt-0.5 font-mono text-xs text-indigo-400">
+            {discrepancy.id} • {discrepancy.reference ? `Ref: ${discrepancy.reference}` : 'Unreferenced'}
+          </p>
         </div>
-        <span className={`rounded-full border px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] ${severityStyles[discrepancy.severity] ?? 'bg-zinc-100 text-zinc-700 border-zinc-200'}`}>
+        <span
+          className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+            severityStyles[discrepancy.severity] ?? 'border-zinc-700 bg-zinc-800 text-zinc-300'
+          }`}
+        >
           {discrepancy.severity}
         </span>
       </div>
 
-      {discrepancy.reference && (
-        <div className="mb-4 rounded-lg bg-zinc-50 p-3 text-sm text-zinc-700">
-          <span className="font-medium text-zinc-900">Reference:</span> {discrepancy.reference}
-        </div>
-      )}
-
-      <div className="space-y-6">
+      <div className="space-y-4 text-xs">
+        {/* Explanation */}
         <section>
-          <h4 className="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-500">What happened</h4>
-          <p className="mt-2 text-sm leading-6 text-zinc-700">
+          <h4 className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+            What Happened
+          </h4>
+          <p className="text-xs leading-relaxed text-zinc-300 rounded-xl bg-zinc-950/70 p-3 border border-zinc-800/80">
             {discrepancy.investigation_explanation ?? discrepancy.description}
           </p>
         </section>
 
-        {(discrepancy.expected_value !== null && discrepancy.expected_value !== undefined) ||
-        (discrepancy.actual_value !== null && discrepancy.actual_value !== undefined) ||
-        (discrepancy.difference !== null && discrepancy.difference !== undefined) ? (
+        {/* Expected vs Actual */}
+        {((discrepancy.expected_value !== null && discrepancy.expected_value !== undefined) ||
+          (discrepancy.actual_value !== null && discrepancy.actual_value !== undefined) ||
+          (discrepancy.difference !== null && discrepancy.difference !== undefined)) && (
           <section>
-            <h4 className="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-500">Expected vs actual</h4>
-            <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-3">
+            <h4 className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+              Expected vs Observed Ledger State
+            </h4>
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
               {discrepancy.expected_value !== null && discrepancy.expected_value !== undefined && (
-                <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3">
-                  <div className="text-[10px] uppercase tracking-[0.12em] text-zinc-500">Expected</div>
-                  <div className="mt-2 text-lg font-semibold text-zinc-900">{discrepancy.expected_value.toFixed(2)}</div>
+                <div className="rounded-xl border border-zinc-800 bg-zinc-950/80 p-3">
+                  <div className="text-[9px] uppercase tracking-wider text-zinc-500">Expected Value</div>
+                  <div className="mt-1 font-mono text-sm font-bold text-emerald-400">
+                    ${discrepancy.expected_value.toFixed(2)}
+                  </div>
                 </div>
               )}
               {discrepancy.actual_value !== null && discrepancy.actual_value !== undefined && (
-                <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3">
-                  <div className="text-[10px] uppercase tracking-[0.12em] text-zinc-500">Actual</div>
-                  <div className="mt-2 text-lg font-semibold text-zinc-900">{discrepancy.actual_value.toFixed(2)}</div>
+                <div className="rounded-xl border border-zinc-800 bg-zinc-950/80 p-3">
+                  <div className="text-[9px] uppercase tracking-wider text-zinc-500">Observed Value</div>
+                  <div className="mt-1 font-mono text-sm font-bold text-zinc-100">
+                    ${discrepancy.actual_value.toFixed(2)}
+                  </div>
                 </div>
               )}
               {discrepancy.difference !== null && discrepancy.difference !== undefined && (
-                <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3">
-                  <div className="text-[10px] uppercase tracking-[0.12em] text-zinc-500">Difference</div>
-                  <div className="mt-2 text-lg font-semibold text-zinc-900">{discrepancy.difference.toFixed(2)}</div>
+                <div className="rounded-xl border border-rose-900/60 bg-rose-950/30 p-3">
+                  <div className="text-[9px] uppercase tracking-wider text-rose-400 font-semibold">
+                    Net Delta
+                  </div>
+                  <div className="mt-1 font-mono text-sm font-bold text-rose-300">
+                    ${discrepancy.difference.toFixed(2)}
+                  </div>
                 </div>
               )}
             </div>
           </section>
-        ) : null}
+        )}
 
-        {/* Phase 3: Root Cause Analysis */}
+        {/* Phase 3: Root Cause Card */}
         {discrepancy.investigation?.root_cause && (
           <RootCauseCard rootCause={discrepancy.investigation.root_cause} />
         )}
@@ -98,30 +118,20 @@ export function InvestigationDetail({ discrepancy }: InvestigationDetailProps) {
           <RecommendedAction action={discrepancy.investigation.recommended_action} />
         )}
 
-        {(discrepancy.probable_cause || discrepancy.investigation?.probable_cause) && !discrepancy.investigation?.root_cause && (
-          <section>
-            <h4 className="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-500">Probable root cause</h4>
-            <p className="mt-2 text-sm leading-6 text-zinc-700">
-              {discrepancy.probable_cause ?? discrepancy.investigation?.probable_cause}
-            </p>
-          </section>
-        )}
-
-        {discrepancy.evidence && Object.keys(discrepancy.evidence).length > 0 && !discrepancy.investigation?.evidence_chain && (
-          <section>
-            <h4 className="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-500">Evidence</h4>
-            <pre className="mt-2 overflow-x-auto rounded-lg bg-zinc-900 p-3 text-xs text-zinc-100">
-              {JSON.stringify(discrepancy.evidence, null, 2)}
-            </pre>
-          </section>
-        )}
-
+        {/* Related Transactions Badge List */}
         {discrepancy.related_transaction_ids?.length > 0 && (
-          <section>
-            <h4 className="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-500">Related transactions</h4>
-            <div className="mt-3 flex flex-wrap gap-2">
+          <section className="pt-2 border-t border-zinc-800">
+            <h4 className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-2">
+              Related Transactions ({discrepancy.related_transaction_ids.length})
+            </h4>
+            <div className="flex flex-wrap gap-1.5">
               {discrepancy.related_transaction_ids.map((id) => (
-                <span key={id} className="rounded-full bg-zinc-100 px-2 py-1 text-xs text-zinc-700">{id}</span>
+                <span
+                  key={id}
+                  className="rounded-lg bg-zinc-950 border border-zinc-800 px-2 py-1 font-mono text-[10px] text-zinc-300"
+                >
+                  {id}
+                </span>
               ))}
             </div>
           </section>
